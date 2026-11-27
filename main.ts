@@ -9,7 +9,7 @@
 // instead of instructing it, keeps plain concrete words, and leaves an
 // image that keeps working after the last line.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const TEXT =
@@ -40,6 +40,10 @@ function selfCheck(): void {
   if (!/\S/.test(TEXT)) {
     throw new Error("entry is only white space");
   }
+  // A thank-you must carry words, not just punctuation or digits.
+  if (!/\p{L}/u.test(TEXT)) {
+    throw new Error("entry has no letters");
+  }
   // UTF-8 round-trip: what we write must be exactly what we hold.
   const bytes = new TextEncoder().encode(TEXT);
   if (new TextDecoder("utf-8", { fatal: true }).decode(bytes) !== TEXT) {
@@ -56,6 +60,10 @@ function main(): void {
     mkdirSync(dir, { recursive: true });
     const out = join(dir, "entry.txt");
     writeFileSync(out, TEXT, "utf-8");
+    // Round-trip: what landed on disk must be exactly what we hold.
+    if (readFileSync(out, "utf-8") !== TEXT) {
+      throw new Error(`written file ${out} does not match the entry text`);
+    }
     console.log(`wrote ${out} (${codePoints(TEXT)} characters)`);
   }
 }
